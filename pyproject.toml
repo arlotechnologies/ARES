@@ -1,23 +1,23 @@
-[build-system]
-requires = ["setuptools>=68"]
-build-backend = "setuptools.build_meta"
-
 [project]
 name = "ares-assistant"
-version = "0.1.0"
-description = "Local voice and text assistant that operates a Windows laptop"
-requires-python = ">=3.10"
+version = "0.1.8"
+description = "Voice and text assistant that operates a Windows laptop"
+requires-python = ">=3.11"
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest"]
+voice = ["faster-whisper", "pocketsphinx==5.0.4", "sounddevice", "sherpa-onnx", "numpy", "kokoro-onnx", "onnxruntime"]
+cloud = ["anthropic"]
 
 [project.scripts]
 ares = "ares.cli:main"
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
 
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-pythonpath = ["src"]
+[tool.setuptools.packages.find]
+include = ["ares*"]
+
+[tool.setuptools.package-data]
+ares = ["ui/static/*", "ui/static/assets/*"]

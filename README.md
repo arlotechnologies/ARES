@@ -1,21 +1,79 @@
 # ARES
 
-**First Release** · Windows 11 · Python · React + TypeScript
+**Windows 11 · First Release** &nbsp; | &nbsp; **Android · Preview 2**
 
-[Download for Windows](https://github.com/arlotechnologies/ARES/releases/latest) · [Quick start](#run-from-source) · [Developer guide](#developer-workflow) · [AI agent roadmap](#ai-agent-roadmap)
+[Download for Windows](https://github.com/arlotechnologies/ARES/releases/latest) · [Download Android APK](https://github.com/arlotechnologies/ARES/releases/download/android-v2-preview/ARES.apk) · [Android setup](#android-preview-2) · [Windows setup](#run-from-source) · [Developer guide](#developer-workflow) · [AI agent roadmap](#ai-agent-roadmap)
 
-ARES is a voice and text assistant for Windows 11 laptops and desktops. Use it to ask questions, control Windows, organize files, manage a local calendar, and connect supported services. Common commands run through local rules without a language model.
+ARES is a voice and text assistant for Windows and Android. Tap the Calm orb, speak a command, or type a question. Both apps handle common commands locally and can use a model provider for more complex questions.
 
 ## Platform support
 
 | Platform | Support |
 | --- | --- |
 | Windows laptop or desktop | Runs the assistant, microphone, spoken replies, browser dashboard, and Windows commands. |
-| Phone or tablet | The dashboard adapts to narrow browser windows, with horizontally scrollable tabs and a chat composer at the bottom. Tested in a phone-sized browser viewport. |
+| Windows dashboard | Adapts to narrow browser windows. The server listens on the Windows machine’s loopback address only. |
 | Android | [Download Preview 2](https://github.com/arlotechnologies/ARES/releases/download/android-v2-preview/ARES.apk) · [Setup and build](apps/android/README.md). Standalone app with local Whisper and optional hands-free controls. |
 | iOS | No native app or supported remote connection. |
 
-## Features
+## Android Preview 2
+
+[Download ARES.apk](https://github.com/arlotechnologies/ARES/releases/download/android-v2-preview/ARES.apk) · [Release notes](https://github.com/arlotechnologies/ARES/releases/tag/android-v2-preview) · [Build from source](apps/android/README.md)
+
+**Version** `1.0-preview2` · **Size** 87.8 MB · **Android** 8.0+ (API 26) · **Architectures** `arm64-v8a` and `x86_64`
+
+The Android app runs independently of Windows. It shares the desktop particle orb and provider catalog. Settings, notes and conversations stay separate on each device.
+
+### First run
+
+1. Open the APK on your phone and follow the Android installation prompts. On **Meet ARES**, choose the permissions you want and tap **Continue to ARES**. You can change these choices later in **Settings**.
+2. In **Talk**, type “what time is it?” or tap the orb or **Speak** and allow microphone access. **Offline Whisper** uses the bundled Whisper tiny model. No API key or model download is needed for local speech recognition.
+3. For hands-free use, enable **Listen for Hey ARES** while the app is open. With the phone unlocked, say “Hey ARES, set a timer for 5 minutes.” Listening can continue over other apps and uses battery. Tap **Stop** in the listening notification or switch listening off in **Settings**.
+4. Choose **Speech language** (English India, English US, Hindi or Telugu), **Speak replies** and **Dark mode**. Device command matching works best in English. Use **Stop audio** to interrupt a reply and **History** to revisit or clear conversations.
+
+### Voice commands
+
+| Try saying | What happens |
+| --- | --- |
+| “Open YouTube and search Hi Nana song” → “Play it” | Opens the search results. With voice controls enabled and YouTube visible, ARES tries to select the first recognizable video. |
+| “Open WhatsApp and search Akka” | Looks for an exact contact name. Dictate the message when ready, or include it in the first command as shown below. |
+| “Open Gmail and write a mail to Vincent” | Asks for the email address, subject and body, then reads back the draft. Say “open draft” to review it in Gmail. |
+| “Open notification bar”, “go back”, “go home”, “recent apps” | Uses Android Accessibility navigation actions. |
+| “Close the tab” | Looks for a visible **Close tab** control in Chrome. |
+| “Decrease volume”, “set volume to 40%”, “increase brightness” | Adjusts media volume or screen brightness. |
+| “Turn on flash”, “turn off torch”, “turn on mobile data” | Toggles the flashlight or opens Android’s network controls for you to change data settings. |
+| “Open camera”, “open settings”, “open Spotify” | Opens a system screen or installed app. |
+| “Directions to Hyderabad”, “search for local museums” | Opens a map or web search. |
+| “Dial 12345”, “draft message On my way”, “add event Team lunch” | Opens the dialer, SMS composer or calendar form for review. |
+| “Remember buy milk”, “read my notes” | Saves and reads local notes. ARES keeps the latest 40. |
+
+### Review and send a draft
+
+- **WhatsApp** — Say “Open WhatsApp and search Akka and write a message saying I’ll be late for dinner.” Check that the expected chat and message are visible.
+- **Gmail** — When asked for an address, say “vincentdurgam at the rate gmail dot com” for `vincentdurgam@gmail.com`. ARES also understands “underscore” and “dash”. Check the spelling before sending.
+
+After ARES prompts you to review the draft, say **“confirm send”** within 45 seconds or **“cancel”** to abandon the pending confirmation. If ARES cannot verify the visible draft, review it and send manually. Cancelling can leave a draft in the other app.
+
+### Optional permissions
+
+| Setting | Why ARES requests it |
+| --- | --- |
+| Show listening notification | Shows microphone activity and a stop action. |
+| Show floating orb and captions | Allows a rotating particle orb and text near the top of the screen over other apps. |
+| Allow flashlight access | Grants the camera permission used by the torch. |
+| Allow brightness changes | Lets ARES modify the system brightness setting. |
+| Enable voice controls | Opens Android Accessibility settings. The service can inspect screen content and interact with controls for navigation, playback and messaging. Enable it only if you want these actions. |
+
+### Groq, other providers and the AI team
+
+In **Settings → AI provider**, choose Groq or another listed provider, enter a supported **Model ID** and your **API key**, then tap **Save key**. Send a question to test the connection. **Remove key** deletes the saved credential for that provider.
+
+Try **“Ask the team to compare two ways to organize my notes.”** ARES asks the selected model to plan up to two questions, answer each in turn, check the findings for gaps and combine them into a short recommendation. Each step uses a separate provider request and can count against your quota.
+
+**Privacy** — ARES stores encrypted API keys on the phone. Chat history and notes use local WebView storage. AI chat can send recent messages and saved notes to your provider. Hands-free listening uses local Whisper. With hands-free mode off, disabling **Offline Whisper** switches tap-to-talk to Android’s speech service, which may process audio online.
+
+**Preview testing** — Installation, startup and offline transcription of a sample recording passed on an Android emulator. Live wake detection, provider calls and third-party app workflows still need physical-device testing. App updates, screen layout and language can affect which controls ARES recognizes.
+
+## Windows features
 
 | Area | What you can do |
 | --- | --- |
@@ -35,6 +93,8 @@ ARES is a voice and text assistant for Windows 11 laptops and desktops. Use it t
 Built-in connectors cover calculator, unit conversion, dictionary, translation, clipboard, system information, processes, power, Windows, timers, weather, news, maps, radio, music, Spotify, YouTube, Google Meet, spreadsheets, Gmail, GitHub, Notion, Discord, Telegram, WhatsApp, LinkedIn and Twitter/X. See [the connector modules](ares/builtin_connectors/) for the exact operations each integration exposes.
 
 ## Run from source
+
+For Android, follow the [APK build instructions](apps/android/README.md). The steps below run the Windows assistant.
 
 Clone the repository and enter the project root before running the commands below.
 
@@ -103,7 +163,7 @@ Install Inno Setup 6 and uv, then run the UI build above and:
 
 The build writes `dist/ARES-Setup-<version>.exe`. Setup installs for the current Windows user, provisions Python and voice dependencies, and offers optional launch at sign-in. First-run downloads require internet access. The installer is unsigned. An earlier installer was smoke-tested on Windows 11. The current voice and UI changes still need a fresh installer smoke test and a real-speaker microphone test.
 
-## Permissions and data
+## Windows permissions and data
 
 ARES validates tool arguments and checks permissions and allowed folders before running tools. Actions can require confirmation, and eligible file deletions use the Recycle Bin. The dashboard binds to loopback and uses a session token. Provider credentials are stored in Windows Credential Manager. Enabling cloud models, online transcription or network connectors sends the relevant request data to those services. History and memory are stored locally by default. A vault in a synced folder can also sync through that folder's provider.
 
@@ -128,20 +188,30 @@ ARES/
 │   └── ui/
 │       ├── server.py             Loopback HTTP API and event stream
 │       └── static/               Generated dashboard assets
+├── apps/android/                Standalone Android app
+│   ├── AndroidManifest.xml       App components and permissions
+│   ├── Main.java                 WebView bridge, device actions and provider calls
+│   ├── Ear.java                  Microphone service, wake detection and overlay
+│   ├── Controls.java, access.xml Accessibility actions and configuration
+│   ├── offline.cpp               Native Whisper bridge
+│   ├── CMakeLists.txt, native.ps1 Native builds for both architectures
+│   └── build.py                  Bundle, package and sign the APK
 ├── apps/ui/
 │   ├── src/                      React screens, styles and API client
+│   ├── mobile.jsx, mobile.css    Android screens and styling
+│   ├── phoneFlow.mjs             Voice workflows, drafts and AI team
 │   └── public/                   Orb assets and application icon
 ├── installer/                  Inno Setup script, build tool and assets
 ├── scripts/                    Benchmarks and smoke checks
 ├── tests/                      Automated tests
 ├── tasks/                      Product requirements
 ├── docs/                       Design notes and implementation plans
-├── dist/                       Generated Windows installers (ignored by Git)
+├── dist/                       Generated installers and android/ARES.apk (ignored)
 ├── pyproject.toml               Python package and optional dependencies
 └── Start ARES.cmd              Windows launcher
 ```
 
-A typed command enters through the console or dashboard API. Voice commands first pass through speech detection and transcription. Both paths reach the command engine, which tries local routing before consulting a configured model. Tool requests pass through schema validation and permission checks before execution. The dashboard displays the result, and voice replies can be spoken aloud.
+On Windows, a typed command enters through the console or dashboard API. Voice commands first pass through speech detection and transcription. Both paths reach the command engine, which tries local routing before consulting a configured model. Tool requests pass through schema validation and permission checks before execution. The dashboard displays the result, and voice replies can be spoken aloud.
 
 ## AI agent roadmap
 
@@ -158,4 +228,4 @@ These are roadmap items. The first release provides the question-answering team 
 
 ## Contributing
 
-Use a focused branch from `main`. Run the relevant tests, describe the behavior change and verification in your pull request, and attach screenshots for visible UI changes. Keep credentials, local profiles and installer binaries out of commits. Publish Windows binaries through GitHub Releases.
+Use a focused branch from `main`. Run the relevant tests, describe the behavior change and verification in your pull request, and attach screenshots for visible UI changes. Keep credentials, local profiles and installer binaries out of commits. Publish Windows installers and Android APKs through GitHub Releases.

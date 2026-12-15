@@ -1,0 +1,29 @@
+.mobile{height:100%;max-width:720px;margin:auto;display:flex;flex-direction:column;padding:0 18px;overflow:hidden}
+.mobile header,.mobile footer{display:flex;align-items:center;justify-content:space-between;padding:14px 0;gap:6px}
+.mobile header strong{font:24px 'Instrument Serif',serif;letter-spacing:.22em}
+.mobile header button,.mobile footer button,.sphere{background:none;border:0;color:var(--muted);font:inherit;min-height:46px}
+.mobile footer button{flex:1;border-radius:24px}
+.mobile footer button[aria-current=true]{background:var(--accent-soft);color:var(--accent)}
+.feed{overflow:auto;flex:1;min-height:0;overflow-wrap:anywhere;padding:8px 2px}
+.feed h1{font:40px 'Instrument Serif',serif}
+.sphere{display:grid;justify-items:center;margin:clamp(10px,10vh,96px) auto 20px;gap:12px;color:var(--accent)}
+.sphere.compact{margin:0 auto 14px;gap:2px}
+.welcome{text-align:center}
+.feed .msg{margin:18px 0}
+.mobile input,.mobile select{font-size:16px;min-width:0;width:100%}
+.mobile input[type=checkbox]{width:46px}
+.mobile label{display:block;margin:14px 0}
+.mobile label.switch{display:flex;justify-content:space-between}
+.mobile .prompt input{flex:1;width:0}
+.mobile .btn{min-height:44px}
+.mobile .prompt{margin-top:8px}
+.mobile .feed p{white-space:pre-wrap}
+
+.sphere:not(.compact) canvas{width:156px!important;height:156px!important}
+.mobile .sphere{display:flex;flex-direction:column;align-items:center;width:100%;margin:6vh auto 22px;color:var(--accent)}
+.mobile .sphere.compact{margin:8px auto}
+.aura{display:grid;place-items:center;width:154px;height:154px;border-radius:50%;background:radial-gradient(circle at 34% 23%,#e3fbff 0%,#8ed6ff 14%,#626be3 41%,#28205f 67%,#788bff 90%);box-shadow:0 0 52px #616dff59,inset -8px -10px 20px #9d95ff77,inset 6px 5px 15px #fafaff88}
+.compact .aura{width:74px;height:74px}
+.mobile .sphere .aura canvas{width:64px!important;height:64px!important}
+.mobile .sphere.compact:has(+.welcome){margin:9vh auto 20px}.mobile .sphere.compact:has(+.welcome) .aura{width:150px;height:150px}
+.mobile .welcome{min-height:0;display:block}

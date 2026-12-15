@@ -12,7 +12,8 @@ ARES is a voice and text assistant for Windows 11 laptops and desktops. Use it t
 | --- | --- |
 | Windows laptop or desktop | Runs the assistant, microphone, spoken replies, browser dashboard, and Windows commands. |
 | Phone or tablet | The dashboard adapts to narrow browser windows, with horizontally scrollable tabs and a chat composer at the bottom. Tested in a phone-sized browser viewport. |
-| Android and iOS | No native app or supported remote connection. ARES serves its dashboard on the Windows machine's loopback address. |
+| Android | [Download Preview 2](https://github.com/arlotechnologies/ARES/releases/download/android-v2-preview/ARES.apk) · [Setup and build](apps/android/README.md). Standalone app with local Whisper and optional hands-free controls. |
+| iOS | No native app or supported remote connection. |
 
 ## Features
 

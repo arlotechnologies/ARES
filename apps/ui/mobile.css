@@ -19,11 +19,12 @@
 .mobile .prompt{margin-top:8px}
 .mobile .feed p{white-space:pre-wrap}
 
-.sphere:not(.compact) canvas{width:156px!important;height:156px!important}
-.mobile .sphere{display:flex;flex-direction:column;align-items:center;width:100%;margin:6vh auto 22px;color:var(--accent)}
-.mobile .sphere.compact{margin:8px auto}
-.aura{display:grid;place-items:center;width:154px;height:154px;border-radius:50%;background:radial-gradient(circle at 34% 23%,#e3fbff 0%,#8ed6ff 14%,#626be3 41%,#28205f 67%,#788bff 90%);box-shadow:0 0 52px #616dff59,inset -8px -10px 20px #9d95ff77,inset 6px 5px 15px #fafaff88}
-.compact .aura{width:74px;height:74px}
-.mobile .sphere .aura canvas{width:64px!important;height:64px!important}
-.mobile .sphere.compact:has(+.welcome){margin:9vh auto 20px}.mobile .sphere.compact:has(+.welcome) .aura{width:150px;height:150px}
+
 .mobile .welcome{min-height:0;display:block}
+.mobile speaking-orb{display:block;width:108px;margin:auto;--cap-size:12px}
+.setup speaking-orb,.mobile .sphere:has(+.welcome) speaking-orb{width:min(54vw,215px)}
+.mobile .sphere:has(+.welcome){margin-top:6vh}
+.options .btn{display:block;margin:9px 0;width:100%;text-align:left}
+.options .switch{font-size:17px}
+.mobile .begin{justify-content:center;margin:12px 0 20px}
+.setup h1{text-align:center}

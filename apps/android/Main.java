@@ -22,7 +22,28 @@ import javax.crypto.spec.GCMParameterSpec;
 import org.json.*;
 
 public class Main extends Activity {
+    static volatile Main host;
     WebView web;
+    boolean waitingWake;
+    String waitingLanguage;
+    void startEar(boolean wake,String lang){
+        if(checkSelfPermission("android.permission.RECORD_AUDIO")!=0){
+            waitingWake=wake;
+            waitingLanguage=lang;
+            requestPermissions(new String[]{"android.permission.RECORD_AUDIO"},51);
+            return;
+        }
+        try{
+            startForegroundService(new Intent(this,Ear.class).putExtra("wake",wake).putExtra("lang",lang.split("-")[0]));
+        }catch(Exception e){emit("error","Open ARES and try again.");}
+    }
+    public void onRequestPermissionsResult(int code,String[] permissions,int[] results){
+        super.onRequestPermissionsResult(code,permissions,results);
+        if(code==51){
+            if(results.length>0&&results[0]==0)startEar(waitingWake,waitingLanguage);
+            else emit("error","Microphone permission required.");
+        }
+    }
     TextToSpeech voice;
     boolean ready;
     JSONObject providers;
@@ -32,6 +53,7 @@ public class Main extends Activity {
 
     public void onCreate(Bundle state) {
         super.onCreate(state);
+        host=this;
         prefs = getSharedPreferences("credentials", MODE_PRIVATE);
         try {
             providers = new JSONObject(read(getAssets().open("config.json"))).getJSONObject("providers");
@@ -97,7 +119,52 @@ public class Main extends Activity {
         cipher.init(Cipher.DECRYPT_MODE,key(),new GCMParameterSpec(128,Base64.decode(pair[0],0)));
         return new String(cipher.doFinal(Base64.decode(pair[1],0)),"UTF-8");
     }
+    JSONObject pendingDraft;
+    long expiry;
+    void review(String contact,String body){
+        try{review(new JSONObject().put("name",contact).put("body",body));}
+        catch(JSONException e){emit("error","Review the draft in WhatsApp.");}
+    }
+    void review(JSONObject draft){
+        pendingDraft=draft;
+        expiry=SystemClock.elapsedRealtime()+45000;
+        if(Controls.service!=null && Ear.active!=null && Ear.active.handsFree){
+            emit("reply","Check the draft. Say confirm send or cancel.");
+            new Bridge().follow();
+        }else emit("reply","Check your draft and tap Send.");
+    }
     class Bridge {
+        @JavascriptInterface public void offline(boolean wake,String lang){
+            runOnUiThread(()->{voice.stop();startEar(wake,lang);});
+        }
+        @JavascriptInterface public boolean enabled(){return Ear.active!=null&&Ear.active.handsFree;}
+        @JavascriptInterface public void disable(){stopService(new Intent(Main.this,Ear.class));}
+        @JavascriptInterface public void follow(){
+            Ear ear=Ear.active;
+            if(ear!=null&&ear.handsFree){
+                ear.once=true;
+                ear.until=SystemClock.elapsedRealtime()+22000;
+            }
+        }
+        @JavascriptInterface public void permit(String which){
+            runOnUiThread(()->{
+                try{
+                    Uri pkg=Uri.parse("package:"+getPackageName());
+                    switch(which){
+                        case "overlay":startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,pkg));break;
+                        case "brightness":startActivity(new Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS,pkg));break;
+                        case "controls":startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS));break;
+                        case "camera":requestPermissions(new String[]{"android.permission.CAMERA"},52);break;
+                        case "notifications":if(Build.VERSION.SDK_INT>=33)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},53);break;
+                    }
+                }catch(Exception e){emit("error","Open Android settings for this permission.");}
+            });
+        }
+        @JavascriptInterface public void progress(String text){
+            Ear ear=Ear.active;
+            if(ear!=null)ear.caption(text);
+        }
+        @JavascriptInterface public void clearDraft(){runOnUiThread(()->pendingDraft=null);}
         @JavascriptInterface public void minimize(){runOnUiThread(()->moveTaskToBack(true));}
         @JavascriptInterface public boolean has(String id){return prefs.contains(id);}
         @JavascriptInterface public boolean save(String id,String value){
@@ -138,6 +205,8 @@ public class Main extends Activity {
                 voice.stop();
                 if(ready && !text.isEmpty()){
                     voice.setLanguage(Locale.forLanguageTag(lang));
+                    Ear ear=Ear.active;
+                    if(ear!=null)ear.muted=SystemClock.elapsedRealtime()+800;
                     voice.speak(text,TextToSpeech.QUEUE_FLUSH,null,"reply");
                 }
             });
@@ -158,6 +227,55 @@ public class Main extends Activity {
                     Intent i;
                     String q=Uri.encode(arg);
                     switch(name){
+                        case "sendDraft":
+                            JSONObject pending=pendingDraft;
+                            pendingDraft=null;
+                            if(pending!=null && SystemClock.elapsedRealtime()<expiry
+                                && Controls.service!=null && Controls.service.send(pending))
+                                emit("reply","Tapped Send.");
+                            else emit("error","Could not verify the draft. Check the recipient and tap Send yourself.");
+                            return;
+                        case "mail":
+                            JSONObject email=new JSONObject(arg);
+                            i=new Intent(Intent.ACTION_SENDTO,Uri.parse("mailto:"+Uri.encode(email.getString("to"))+
+                                "?subject="+Uri.encode(email.getString("subject"))+"&body="+Uri.encode(email.getString("body"))));
+                            i.setPackage("com.google.android.gm");
+                            startActivity(i);
+                            review(email);
+                            return;
+                        case "whatsapp":
+                            JSONObject msg=new JSONObject(arg);
+                            i=getPackageManager().getLaunchIntentForPackage("com.whatsapp");
+                            if(i==null)throw new ActivityNotFoundException();
+                            startActivity(i);
+                            if(Controls.service==null){emit("error","Enable ARES voice controls to search chats.");return;}
+                            Controls.service.whatsapp(msg.getString("name"),msg.optString("body"),0,14);
+                            return;
+                        case "control":
+                            if(Controls.service!=null&&Controls.service.execute(arg))emit("reply","Done.");
+                            else emit("error","Check ARES voice controls and the current screen.");
+                            return;
+                        case "data":
+                            i=new Intent(Build.VERSION.SDK_INT>=29?Settings.Panel.ACTION_INTERNET_CONNECTIVITY:Settings.ACTION_WIRELESS_SETTINGS);
+                            break;
+                        case "torch":
+                            android.hardware.camera2.CameraManager cameras=getSystemService(android.hardware.camera2.CameraManager.class);
+                            for(String camera:cameras.getCameraIdList()){
+                                if(Boolean.TRUE.equals(cameras.getCameraCharacteristics(camera).get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE))){
+                                    cameras.setTorchMode(camera,arg.equals("on"));
+                                    emit("reply","Flashlight "+arg);return;
+                                }
+                            }
+                            throw new IllegalStateException();
+                        case "adjust":
+                            getSystemService(AudioManager.class).adjustStreamVolume(3,Integer.parseInt(arg),AudioManager.FLAG_SHOW_UI);
+                            emit("reply","Volume adjusted.");return;
+                        case "brightness":
+                            if(!Settings.System.canWrite(Main.this)){emit("error","Allow brightness changes in Settings.");return;}
+                            int old=Settings.System.getInt(getContentResolver(),Settings.System.SCREEN_BRIGHTNESS);
+                            boolean changed=Settings.System.putInt(getContentResolver(),Settings.System.SCREEN_BRIGHTNESS,
+                                Math.max(10,Math.min(255,old+Integer.parseInt(arg)*35)));
+                            emit(changed?"reply":"error",changed?"Brightness adjusted.":"Brightness unavailable.");return;
                         case "search": i=new Intent(Intent.ACTION_VIEW,Uri.parse("https://www.google.com/search?q="+q));break;
                         case "youtube": i=new Intent(Intent.ACTION_VIEW,Uri.parse("https://www.youtube.com/results?search_query="+q));break;
                         case "map": i=new Intent(Intent.ACTION_VIEW,Uri.parse("geo:0,0?q="+q));break;
@@ -185,6 +303,7 @@ public class Main extends Activity {
                         default:return;
                     }
                     startActivity(i);
+                    if(name.equals("youtube"))new Bridge().follow();
                     emit("reply","Opened on your phone.");
                 }catch(Exception e){emit("error","This action is unavailable on this device.");}
             });
@@ -200,6 +319,7 @@ public class Main extends Activity {
     }
     public void onBackPressed(){web.evaluateJavascript("window.goBack()",null);}
     protected void onDestroy(){
+        if(host==this){host=null;stopService(new Intent(this,Ear.class));}
         voice.shutdown();
         web.destroy();
         super.onDestroy();

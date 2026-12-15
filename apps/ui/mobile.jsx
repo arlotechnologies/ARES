@@ -1,6 +1,7 @@
 import React,{useEffect,useState,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
-import {ThinkingOrb} from 'thinking-orbs'
+import './public/assets/speaking-orb.js'
+import {command,team} from './phoneFlow.mjs'
 import {useTheme} from './src/Look'
 import '@fontsource/instrument-serif/400.css'
 import '@fontsource-variable/jost'
@@ -26,13 +27,18 @@ function Mobile({providers,wake}){
   const [message,notice]=useState('')
   const [busy,status]=useState('')
   const [start,reset]=saved('start',0)
+  const [setup,done]=saved('onboard2',false)
+  const [offline,setOffline]=saved('offline',true)
+  const [awake,setAwake]=useState(Phone.enabled())
+  const flow=useRef(null)
+  const worker=useRef(null)
   const end=useRef(null)
   useTheme(theme)
   const model=models[provider]||''
   const connected=Phone.has(provider)
   const thread=history.slice(start)
   function finish(answer,error=false){
-    record([...history,{role:'assistant',content:answer}])
+    record([...JSON.parse(localStorage.getItem("history")||"[]"),{role:'assistant',content:answer}])
     status('')
     if(spoken&&!error)Phone.speak(answer.replace(/https?:\/\/\S+|[*#_]/g,'').slice(0,1500),lang)
   }
@@ -48,6 +54,25 @@ function Mobile({providers,wake}){
       if(spoken) Phone.speak(answer,lang)
     }
     const t=content.replace(new RegExp('^'+wake+'(?:[ ,.!?]+|$)','i'),'').replace(/[.?!]+$/,'').trim()
+    if(/^confirm send$/i.test(t)){
+      status('Checking draft')
+      Phone.action('sendDraft','')
+      return
+    }
+    Phone.clearDraft()
+    const result=command(t,flow.current)
+    if(result){
+      flow.current=result.next||null
+      if(result.action){
+        status('Working')
+        Phone.action(result.action,result.arg)
+      }else{
+        reply(result.reply)
+        Phone.progress(result.reply)
+        if(result.next)Phone.follow()
+      }
+      return
+    }
     let m
     if(!t||/^(hi|hello|hey)$/i.test(t))return reply('Hi, how can I help?')
     if(/^stop$/i.test(t)){Phone.speak('',lang);status('');return}
@@ -70,24 +95,56 @@ function Mobile({providers,wake}){
       if((m=t.match(pattern)))return Phone.action(action,m[1])
     }
     if(!connected||!model.trim())return reply('For AI answers, choose a model and save your API key in Settings.')
+    if(/^ask (?:the )?team /i.test(t)){
+      status('Consulting team')
+      team(t,(prompt,callback)=>{
+        worker.current=callback
+        Phone.ask(provider,model.trim(),JSON.stringify([{role:'system',content:prompt},{role:'user',content:t}]))
+      },finish)
+      return
+    }
     status('Thinking')
     Phone.ask(provider,model.trim(),JSON.stringify([{role:'system',content:'You are ARES on Android. Answer directly in the user’s language in a few natural sentences. Never claim to perform phone actions. Saved facts: '+JSON.stringify(facts)},...next.slice(start).slice(-9)]))
   }
   window.receive=(kind,value)=>{
+    if(kind==='wakeState'){setAwake(value==='on');if(value==='off'&&busy==='Listening')status('');return}
+    if(kind==='ready'){status('Listening');return}
+    if(kind==='error'){worker.current=null;flow.current=null;notice(value)}
+    if(kind==='reply'&&worker.current){
+      const callback=worker.current
+      worker.current=null
+      callback(value)
+      return
+    }
     if(kind==='cancel')status('')
-    else if(kind==='heard')send(value)
-    else finish(value,kind==='error')
+    else if(kind==='heard'){if(!busy||busy==='Listening')send(value)}
+    else {Phone.progress(value.slice(0,90));finish(value,kind==='error')}
   }
   window.goBack=()=>page==='Talk'?Phone.minimize():show('Talk')
   useEffect(()=>{end.current?.scrollIntoView()},[history,page,busy])
-  function listen(){if(!busy){status('Listening');Phone.listen(lang)}}
+  function listen(){if(!busy){status('Listening');if(offline||awake)Phone.offline(false,lang);else Phone.listen(lang)}}
+  const permissions=<div className="options">
+    <label className="switch">Offline Whisper<input type="checkbox" checked={offline} disabled={awake} onChange={()=>setOffline(!offline)}/></label>
+    <p className="hint">Whisper transcribes locally. AI answers use your provider.</p>
+    <label className="switch">Listen for Hey ARES<input type="checkbox" checked={awake} onChange={()=>awake?Phone.disable():Phone.offline(true,lang)}/></label>
+    <p className="hint">Uses the microphone while unlocked, even over other apps. Stop from the notification or here. Listening uses battery.</p>
+    {Object.entries({notifications:'Show listening notification',overlay:'Show floating orb and captions',camera:'Allow flashlight access',brightness:'Allow brightness changes',controls:'Enable voice controls'}).map(([id,name])=>
+      <button key={id} className="btn" onClick={()=>Phone.permit(id)}>{name}</button>)}
+    <p className="hint">Optional accessibility access reads screen elements and taps controls for commands in WhatsApp, YouTube and Chrome. Review drafts before sending. Captions can appear over other apps.</p>
+  </div>
+  if(!setup)return <main className="mobile"><section className="feed setup">
+    <speaking-orb state="listening" particles="900"/>
+    <h1>Meet ARES</h1><p>Talk or type. Choose permissions now or later in Settings.</p>
+    {permissions}
+    {message&&<p>{message}</p>}</section>
+    <button className="btn primary begin" onClick={()=>done(true)}>Continue to ARES</button></main>
   return <main className="mobile">
     <header><strong>ARES</strong><button onClick={()=>Phone.speak('',lang)}>Stop audio</button></header>
     {page==='Talk'?<>
       <section className="feed">
         <button className='sphere compact' disabled={!!busy} onClick={listen}>
-          <span className="aura"><ThinkingOrb size={64} state={busy==='Listening'?'listening':busy?'solving':'breathing'} theme={theme}/></span>
-          <span>{busy||'Tap to speak'}</span>
+          <speaking-orb particles="1200" state={busy&&busy!=='Listening'?'thinking':'listening'} level={busy?'0.8':'0.22'}/>
+          <span>{busy||(awake?'Listening for Hey ARES':'Tap to speak')}</span>
         </button>
         {!thread.length&&<div className="welcome"><h1>How can I help?</h1>{!connected&&<button className="link" onClick={()=>show('Settings')}>Connect an AI provider</button>}</div>}
         {thread.map((m,i)=><div key={i} className={'msg '+(m.role==='user'?'you':'ares')}><div className="bubble bubble-text">{m.content}</div></div>)}
@@ -99,6 +156,7 @@ function Mobile({providers,wake}){
       </form>
     </>:<section className="feed"><h1>{page}</h1>
       {page==='Settings'?<>
+        {permissions}
         <label>AI provider<select value={provider} onChange={e=>{choose(e.target.value);enter('');notice('')}}>{Object.entries(providers).map(([id,p])=><option key={id} value={id}>{p.label}</option>)}</select></label>
         <label>Model ID<input value={model} onChange={e=>change({...models,[provider]:e.target.value})}/></label>
         <label>API key<input type="password" autoComplete="off" value={secret} placeholder={connected?'Key stored on device':'Paste your provider key'} onChange={e=>enter(e.target.value)}/></label>
